@@ -95,6 +95,7 @@
         .result-item span:nth-child(3) { font-weight: 600; text-align: right; } /* Code Req / Status */
         .result-item .pass { color: #16a34a; }
         .result-item .fail { color: #dc2626; }
+        .result-item .unverified { color: #b45309; }
         .result-item .note { color: #6b7280; font-style: italic; font-size: 0.75rem; } /* For NR notes */
 
         /* Overall Status */
@@ -104,6 +105,7 @@
         }
         .overall-status.pass { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0;}
         .overall-status.fail { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca;}
+        .overall-status.unverified { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa;}
 
         /* Ventilation Warning */
         .ventilation-warning {
@@ -178,6 +180,7 @@
                  <p>This calculator provides a <strong>preliminary check</strong> of your planned design choices – including insulation levels, window specifications, estimated air tightness, and basic HVAC efficiency – against the <strong>prescriptive requirements</strong> found in the <strong>Florida Building Code (FBC) 2023, 8th Edition</strong> for <strong>Climate Zones 1A and 2A</strong>.</p>
                  <p>Input your values below to get <strong>instant feedback</strong> on whether your components meet these baseline code minimums and receive a custom <strong>Oasis Container Homes Green Score™</strong> to help gauge potential performance relative to the code.</p>
                  <p class="note"><span class="highlight">IMPORTANT:</span> This tool is for <strong>informational and initial planning purposes ONLY</strong>. It is <strong>NOT</strong> an official code compliance verification, it does <strong>NOT</strong> generate an official HERS® Index score, and it does <strong>NOT</strong> perform HVAC sizing calculations (Manual J/S/D). Always consult with qualified professionals for final design and verification.</p>
+                 <p class="note"><span class="highlight">CODE EDITION:</span> This tool checks the <strong>8th Edition (2023)</strong> only. The <strong>9th Edition (2026)</strong> takes effect <strong>December 31, 2026</strong> for permit applications submitted on or after that date. Its prescriptive path adds efficiency credits (new Section R407) and changes other requirements. Results here do not show 9th Edition compliance.</p>
              </div>
         </div>
         <div class="bg-white rounded-lg shadow-lg p-6 sm:p-8">
@@ -200,9 +203,22 @@
                         <label for="wallHeight" title="The average height of the interior conditioned walls, typically 8 or 9 feet.">Average Wall Height (ft)</label>
                         <input type="number" step="any" id="wallHeight" name="wallHeight" required placeholder="e.g., 8 or 9">
                     </div>
+                     <div class="input-group">
+                        <label for="wallArea" title="The total area of all exterior walls, including windows and doors. For a simple rectangle: perimeter x wall height.">Gross Exterior Wall Area (sq ft)</label>
+                        <input type="number" step="any" id="wallArea" name="wallArea" required placeholder="Include windows and doors, e.g., 768">
+                    </div>
 
 
                     <h2 class="section-title">Envelope Insulation</h2>
+                     <div class="input-group">
+                        <label for="framing" title="Steel that passes through insulation carries heat around it. The R-values in the prescriptive table are for wood framing.">Framing the Insulation Sits In</label>
+                        <select id="framing" name="framing" required>
+                            <option value="" disabled selected>-- Select Framing --</option>
+                            <option value="wood">Wood framing (no steel through the insulation)</option>
+                            <option value="steel">Steel: insulation between container ribs, steel studs or joists</option>
+                            <option value="steel-ci">Steel: wall insulation is continuous only, unbroken by steel</option>
+                        </select>
+                    </div>
                      <div class="input-group">
                         <label for="ceilingRValue" title="The thermal resistance (R-value) of the insulation planned for the ceiling/roof assembly. Higher is better.">Ceiling/Roof R-Value (R-)</label>
                         <input type="number" step="any" id="ceilingRValue" name="ceilingRValue" required placeholder="e.g., 38">
@@ -251,8 +267,18 @@
                          <input type="number" step="any" id="hvacSEER2" name="hvacSEER2" required placeholder="e.g., 14.3 or higher">
                      </div>
                      <div class="input-group">
-                         <label for="hvacHSPF2" title="Heating Seasonal Performance Factor 2 for heat pumps (heating mode). Found on the equipment label. Higher is more efficient. Enter 0 if not a heat pump or heating not applicable.">Heating Efficiency (HSPF2) (If Heat Pump)</label>
-                         <input type="number" step="any" id="hvacHSPF2" name="hvacHSPF2" value="0" placeholder="e.g., 7.5 or higher (0 if N/A)">
+                         <label for="heatingType" title="The primary heating system. The prescriptive path does not allow electric resistance as primary heat in Zone 2A.">Primary Heating Type</label>
+                         <select id="heatingType" name="heatingType" required>
+                             <option value="" disabled selected>-- Select Heating --</option>
+                             <option value="heatpump">Heat pump (including mini-split)</option>
+                             <option value="resistance">Electric resistance (strip, baseboard, space heater)</option>
+                             <option value="furnace">Gas or other fuel furnace</option>
+                             <option value="other">Other or none</option>
+                         </select>
+                     </div>
+                     <div class="input-group">
+                         <label for="hvacHSPF2" title="Heating Seasonal Performance Factor 2 for heat pumps (heating mode). Found on the equipment label. Higher is more efficient. Used only when the heating type is a heat pump.">Heating Efficiency (HSPF2) (If Heat Pump)</label>
+                         <input type="number" step="any" id="hvacHSPF2" name="hvacHSPF2" value="0" placeholder="e.g., 7.5 or higher (heat pumps only)">
                      </div>
                 </div>
 
@@ -303,15 +329,17 @@
                 <span id="reqSEER2"></span>
             </div>
              <div class="result-item">
-                <span>HVAC Heating (HSPF2)</span>
+                <span>HVAC Heating</span>
                 <span id="userHSPF2"></span>
                 <span id="reqHSPF2"></span>
             </div>
+            <p id="geometryNote" style="font-size: 0.75rem; color: #6b7280; margin-top: 0.75rem;"></p>
 
             <div class="score-display-container">
                  <div class="score-text">
                      <div class="score-label">Oasis Container Homes Green Score™ (Preliminary)</div>
                      <div class="score-value" id="oasisScore">---</div>
+                     <div id="scoreNote" style="font-size: 0.75rem; color: #4b5563; margin-top: 0.5rem;"></div>
                  </div>
                  <div class="gauge-container">
                      <div class="gauge-bar" id="oasisScoreGaugeBar"></div>
@@ -324,6 +352,7 @@
              <ul>
                  <li><strong>PASS:</strong> Indicates your input meets or exceeds the minimum requirement.</li>
                  <li><strong>FAIL:</strong> Indicates your input falls short of the minimum requirement. Note that under the prescriptive path, *all* requirements must be met. Failing even one item means the design does not comply via this path and would require using an alternative method (Performance or ERI path) involving professional analysis.</li>
+                 <li><strong>NOT VERIFIED:</strong> This tool cannot confirm the item. The insulation R-values are for wood framing, so ceilings, walls and floors with steel through the insulation need the code's steel-frame values or a U-factor calculation. The one steel wall it can pass has continuous insulation only, R-10 or more, unbroken by steel. Furnace efficiency is not checked.</li>
                  <li><strong>N/R:</strong> Indicates "Not Required" by the prescriptive code for that specific item in the selected zone (e.g., Window U-Factor in Zone 1A).</li>
                  <li><strong>Exception Applied:</strong> Indicates a code exception (like for impact windows) was used for the comparison.</li>
              </ul>
@@ -331,18 +360,18 @@
              <h3>Oasis Container Homes Green Score&trade;</h3>
              <p>This proprietary score (typically ranging from <strong>0 to 150</strong>) provides a relative indication of how your home's specified components perform compared to the FBC minimums. It rewards exceeding code minimums but penalizes falling short.</p>
              <ul>
-                 <li>A score around the baseline (<strong>70-80</strong>) suggests generally meeting basic code requirements across the board.</li>
+                 <li>The score is a planning number, not a code result. A design can score high and still <strong>FAIL</strong>, so read the overall result first.</li>
                  <li>Higher scores indicate exceeding minimums in multiple areas, suggesting better potential energy performance.</li>
-                 <li>Scores below the baseline likely indicate one or more components fail to meet the prescriptive minimums.</li>
+                 <li>Items marked NOT VERIFIED add no points.</li>
              </ul>
              <p class="note"><strong>Note:</strong> This score is <span class="highlight">NOT comparable</span> to an official HERS&reg; Index score and does not guarantee code compliance if any individual requirement is marked as FAIL.</p>
 
              <h3>Visual Gauge</h3>
-             <p>The color-coded bar provides a quick visual summary of your Oasis Score:</p>
+             <p>The length of the bar follows your Oasis Score. Its color follows the prescriptive result:</p>
              <ul>
-                 <li><strong>Red:</strong> Needs Improvement (Likely fails one or more code minimums)</li>
-                 <li><strong>Yellow:</strong> Fair/Good (Generally meets or slightly exceeds minimums)</li>
-                 <li><strong>Green:</strong> Excellent (Significantly exceeds minimums in multiple areas)</li>
+                 <li><strong>Red:</strong> One or more checked items FAIL</li>
+                 <li><strong>Yellow:</strong> Nothing fails, but one or more items are NOT VERIFIED</li>
+                 <li><strong>Green:</strong> All eight checked items meet the minimums</li>
              </ul>
 
             <h3>Important Notes</h3>
@@ -357,7 +386,8 @@
              <ul>
                  <li>Proper installation quality & thermal bridging.</li>
                  <li>Accurate HVAC system sizing (Manual J/S/D calculations).</li>
-                 <li>Duct leakage testing (if ducts are used).</li>
+                 <li>Duct insulation and leakage testing (if ducts are used).</li>
+                 <li>Water heating, lighting, thermostat, and air-sealing requirements.</li>
                  <li>Specific component interactions & whole-building performance.</li>
              </ul>
              <p>Use these results as a starting point for discussions with your <strong>builder, architect, energy rater, or HVAC contractor</strong>.</p>
@@ -397,6 +427,8 @@
         const reqSEER2Display = document.getElementById('reqSEER2');
         const userHSPF2Display = document.getElementById('userHSPF2');
         const reqHSPF2Display = document.getElementById('reqHSPF2');
+        const geometryNoteDisplay = document.getElementById('geometryNote');
+        const scoreNoteDisplay = document.getElementById('scoreNote');
         const oasisScoreDisplay = document.getElementById('oasisScore');
         const oasisScoreGaugeBar = document.getElementById('oasisScoreGaugeBar');
 
@@ -423,9 +455,15 @@
             }
         };
 
+        // Steel-framed walls with continuous insulation only (no cavity credit).
+        // R-9.3 is the steel-frame equivalent of a wood R-13 wall in the model code's steel-frame
+        // table; R-10 is the continuous-only option in the 2021 IECC table. Pass needs the higher one.
+        const steelWallCI = { failBelow: 9.3, passAt: 10 };
+
         // --- Helper Function ---
-        const getStatusClass = (pass) => pass ? 'pass' : 'fail';
-        const getStatusText = (pass) => pass ? '(PASS)' : '(FAIL)';
+        // A status is true (pass), false (fail) or null (not verified)
+        const getStatusClass = (status) => status === null ? 'unverified' : status ? 'pass' : 'fail';
+        const getStatusText = (status) => status === null ? '(NOT VERIFIED)' : status ? '(PASS)' : '(FAIL)';
 
         // --- Form Submission Logic ---
         if (energyCheckForm) {
@@ -454,6 +492,9 @@
                     const climateZoneSelect = document.getElementById('climateZone');
                     const floorAreaInput = document.getElementById('floorArea');
                     const wallHeightInput = document.getElementById('wallHeight');
+                    const wallAreaInput = document.getElementById('wallArea');
+                    const framingSelect = document.getElementById('framing');
+                    const heatingTypeSelect = document.getElementById('heatingType');
                     const ceilingRValueInput = document.getElementById('ceilingRValue');
                     const wallRValueInput = document.getElementById('wallRValue');
                     const floorRValueInput = document.getElementById('floorRValue');
@@ -467,7 +508,7 @@
                     const hvacHSPF2Input = document.getElementById('hvacHSPF2');
 
                     // Check if all input elements were found
-                    const inputElements = [climateZoneSelect, floorAreaInput, wallHeightInput, ceilingRValueInput, wallRValueInput, floorRValueInput, windowAreaInput, windowUFactorInput, windowSHGCInput, doorAreaInput, impactWindowsCheckbox, airLeakageInput, hvacSEER2Input, hvacHSPF2Input];
+                    const inputElements = [climateZoneSelect, floorAreaInput, wallHeightInput, wallAreaInput, framingSelect, heatingTypeSelect, ceilingRValueInput, wallRValueInput, floorRValueInput, windowAreaInput, windowUFactorInput, windowSHGCInput, doorAreaInput, impactWindowsCheckbox, airLeakageInput, hvacSEER2Input, hvacHSPF2Input];
                      if (inputElements.some(el => !el)) {
                          throw new Error("One or more input fields are missing from the page.");
                      }
@@ -476,6 +517,9 @@
                     const climateZone = climateZoneSelect.value;
                     const floorArea = parseFloat(floorAreaInput.value);
                     const wallHeight = parseFloat(wallHeightInput.value);
+                    const wallArea = parseFloat(wallAreaInput.value);
+                    const framing = framingSelect.value;
+                    const heatingType = heatingTypeSelect.value;
                     const ceilingR = parseFloat(ceilingRValueInput.value);
                     const wallR = parseFloat(wallRValueInput.value);
                     const floorR = parseFloat(floorRValueInput.value);
@@ -486,20 +530,27 @@
                     const useImpactWindows = impactWindowsCheckbox.checked;
                     const ach50 = parseFloat(airLeakageInput.value);
                     const seer2 = parseFloat(hvacSEER2Input.value);
-                    const hspf2 = parseFloat(hvacHSPF2Input.value);
+                    const hspf2 = heatingType === 'heatpump' ? parseFloat(hvacHSPF2Input.value) : 0; // Heat pumps only
 
                     if (!climateZone) { throw new Error("Please select a Climate Zone."); }
+                    if (!['wood', 'steel', 'steel-ci'].includes(framing)) { throw new Error("Please select the framing the insulation sits in."); }
+                    if (!['heatpump', 'resistance', 'furnace', 'other'].includes(heatingType)) { throw new Error("Please select the primary heating type."); }
 
-                    const parsedValues = [floorArea, wallHeight, ceilingR, wallR, floorR, windowArea, windowU, windowSHGC, doorArea, ach50, seer2, hspf2];
+                    const parsedValues = [floorArea, wallHeight, wallArea, ceilingR, wallR, floorR, windowArea, windowU, windowSHGC, doorArea, ach50, seer2, hspf2];
                     if (parsedValues.some(isNaN)) { throw new Error("Invalid numeric input detected. Please check all fields."); }
 
                     // Value Range Validation
-                    if (floorArea <= 0 || wallHeight <= 0 || ceilingR <= 0 || wallR <= 0 || floorR <= 0 || windowArea < 0 || doorArea < 0 || ach50 < 0 || seer2 <=0 || hspf2 < 0 ) {
+                    if (floorArea <= 0 || wallHeight <= 0 || wallArea <= 0 || ceilingR <= 0 || wallR <= 0 || floorR <= 0 || windowArea < 0 || doorArea < 0 || ach50 <= 0 || seer2 <=0 || hspf2 < 0 ) {
                         throw new Error("Areas, Heights, R-Values, ACH50, and SEER2 must be positive. HSPF2 cannot be negative.");
                     }
                      if (windowU <= 0 || windowSHGC < 0 || windowSHGC > 1) {
                          throw new Error("Window U-Factor must be > 0. Window SHGC must be between 0 and 1.");
                      }
+                    if (heatingType === 'heatpump' && hspf2 <= 0) { throw new Error("Enter the heat pump's HSPF2, or choose another heating type."); }
+
+                    // Geometry Validation
+                    if (wallHeight < 6 || wallHeight > 20) { throw new Error("Average wall height must be between 6 and 20 ft."); }
+                    if (windowArea + doorArea > wallArea) { throw new Error("Window + door area is larger than the gross exterior wall area."); }
 
                     // --- Phase 3: Calculations ---
                     const req = fbcRequirements[climateZone];
@@ -517,33 +568,40 @@
                     }
 
                     // Comparisons
-                    const ceilingPass = ceilingR >= req.ceilingR;
-                    const wallPass = wallR >= req.wallR;
-                    const floorPass = floorR >= req.floorR;
+                    // With steel through the insulation, a wood-frame R-value can show a FAIL but not a PASS
+                    const steel = framing !== 'wood';
+                    const checkR = (r, min) => r < min ? false : (steel ? null : true);
+                    const ceilingPass = checkR(ceilingR, req.ceilingR);
+                    const wallPass = framing !== 'steel-ci' ? checkR(wallR, req.wallR)
+                        : wallR >= steelWallCI.passAt ? true : wallR < steelWallCI.failBelow ? false : null;
+                    const floorPass = checkR(floorR, req.floorR);
                     // Handle NR for Zone 1A U-Factor
                     const windowUPass = (effectiveWindowUReq === null) ? true : (windowU <= effectiveWindowUReq);
                     const windowSHGCPass = windowSHGC <= req.windowSHGC;
                     const ach50Pass = ach50 <= req.ach50;
                     const seer2Pass = seer2 >= req.minSEER2;
-                    const hspf2Applicable = hspf2 > 0;
-                    const hspf2Pass = hspf2Applicable ? (hspf2 >= req.minHSPF2) : true;
+                    const hspf2Applicable = heatingType === 'heatpump';
+                    // Electric resistance is not allowed as primary heat in Zone 2A (Form R402-2023, R403.7.2)
+                    const heatingPass = hspf2Applicable ? hspf2 >= req.minHSPF2
+                        : heatingType === 'resistance' ? climateZone !== '2A' : null;
 
                     // Overall Prescriptive Check Status
-                    const allPass = ceilingPass && wallPass && floorPass && windowUPass && windowSHGCPass && ach50Pass && seer2Pass && hspf2Pass;
+                    const statuses = [ceilingPass, wallPass, floorPass, windowUPass, windowSHGCPass, ach50Pass, seer2Pass, heatingPass];
+                    const overall = statuses.includes(false) ? false : statuses.includes(null) ? null : true;
 
                     // Calculate Oasis Green Score™
                     let oasisScore = 80; // Adjusted Baseline score
                     const maxScore = 150;
 
                     // Penalties weighted more heavily now
-                    oasisScore += ceilingPass ? 5 : -15;
-                    oasisScore += wallPass ? 5 : -15;
-                    oasisScore += floorPass ? 5 : -10; // Floor slightly less critical maybe
+                    oasisScore += ceilingPass === null ? 0 : ceilingPass ? 5 : -15; // Not verified: no points
+                    oasisScore += wallPass === null ? 0 : wallPass ? 5 : -15;
+                    oasisScore += floorPass === null ? 0 : floorPass ? 5 : -10; // Floor slightly less critical maybe
                     oasisScore += windowUPass ? 5 : (effectiveWindowUReq === null ? 0 : -10); // No penalty if NR
                     oasisScore += windowSHGCPass ? 5 : -15; // SHGC very important in FL
                     oasisScore += ach50Pass ? 5 : -15;
                     oasisScore += seer2Pass ? 5 : -10;
-                    oasisScore += hspf2Applicable ? (hspf2Pass ? 5 : -10) : 2; // Small bonus if heating N/A
+                    oasisScore += heatingPass === null ? 0 : heatingPass ? 5 : -10;
 
                     // Bonus points (only if passing base requirement)
                     if (ceilingPass && ceilingR > req.ceilingR * 1.2) oasisScore += 2;
@@ -560,8 +618,8 @@
                     if (seer2Pass && seer2 > req.minSEER2 + 2) oasisScore += 3;
                     if (seer2Pass && seer2 > req.minSEER2 + 4) oasisScore += 3;
                     if (seer2Pass && seer2 > req.minSEER2 + 7) oasisScore += 2;
-                    if (hspf2Pass && hspf2 > req.minHSPF2 + 1) oasisScore += 2;
-                    if (hspf2Pass && hspf2 > req.minHSPF2 + 2.5) oasisScore += 2;
+                    if (hspf2Applicable && heatingPass && hspf2 > req.minHSPF2 + 1) oasisScore += 2;
+                    if (hspf2Applicable && heatingPass && hspf2 > req.minHSPF2 + 2.5) oasisScore += 2;
 
                     oasisScore = Math.max(0, Math.min(maxScore, Math.round(oasisScore)));
 
@@ -569,14 +627,17 @@
                     messageArea.style.display = 'none'; // Hide calculating message
 
                     // Check if result display elements exist before updating
-                    const resultElements = [resultZoneDisplay, userCeilingRDisplay, reqCeilingRDisplay, userWallRDisplay, reqWallRDisplay, userFloorRDisplay, reqFloorRDisplay, userWindowUDisplay, reqWindowUDisplay, userWindowSHGCDisplay, reqWindowSHGCDisplay, userACH50Display, reqACH50Display, userSEER2Display, reqSEER2Display, userHSPF2Display, reqHSPF2Display, oasisScoreDisplay, oasisScoreGaugeBar];
+                    const resultElements = [resultZoneDisplay, userCeilingRDisplay, reqCeilingRDisplay, userWallRDisplay, reqWallRDisplay, userFloorRDisplay, reqFloorRDisplay, userWindowUDisplay, reqWindowUDisplay, userWindowSHGCDisplay, reqWindowSHGCDisplay, userACH50Display, reqACH50Display, userSEER2Display, reqSEER2Display, userHSPF2Display, reqHSPF2Display, geometryNoteDisplay, scoreNoteDisplay, oasisScoreDisplay, oasisScoreGaugeBar];
                      if (resultElements.some(el => !el)) {
                          throw new Error("One or more result display elements are missing.");
                      }
 
                     // Display Overall Status
-                    overallStatusDisplay.textContent = allPass ? "Overall: Meets Minimum Prescriptive Requirements" : "Overall: FAILS Minimum Prescriptive Requirements (See details below)";
-                    overallStatusDisplay.className = `overall-status ${allPass ? 'pass' : 'fail'}`;
+                    const notChecked = " Not checked here: ducts, water heating, lighting, thermostat, air sealing details, equipment sizing, and required testing.";
+                    overallStatusDisplay.textContent = (overall === false ? "Overall: FAILS Minimum Prescriptive Requirements (See details below)."
+                        : overall === null ? "Overall: NOT VERIFIED. One or more items below cannot be confirmed by this tool."
+                        : "Overall: The eight items checked below meet the 8th Edition (2023) prescriptive minimums.") + notChecked;
+                    overallStatusDisplay.className = `overall-status ${getStatusClass(overall)}`;
                     overallStatusDisplay.style.display = 'block';
 
                     // Display Ventilation Warning if needed
@@ -592,7 +653,7 @@
                     userCeilingRDisplay.textContent = `R-${ceilingR.toFixed(1)}`;
                     reqCeilingRDisplay.innerHTML = `Req: R-${req.ceilingR} <span class="${getStatusClass(ceilingPass)}">${getStatusText(ceilingPass)}</span>`;
                     userWallRDisplay.textContent = `R-${wallR.toFixed(1)}`;
-                    reqWallRDisplay.innerHTML = `Req: R-${req.wallR} <span class="${getStatusClass(wallPass)}">${getStatusText(wallPass)}</span>`;
+                    reqWallRDisplay.innerHTML = `Req: R-${framing === 'steel-ci' ? steelWallCI.passAt + ' continuous' : req.wallR} <span class="${getStatusClass(wallPass)}">${getStatusText(wallPass)}</span>`;
                     userFloorRDisplay.textContent = `R-${floorR.toFixed(1)}`;
                     reqFloorRDisplay.innerHTML = `Req: R-${req.floorR} <span class="${getStatusClass(floorPass)}">${getStatusText(floorPass)}</span>`;
 
@@ -610,20 +671,26 @@
                     reqACH50Display.innerHTML = `Max: ${req.ach50.toFixed(1)} <span class="${getStatusClass(ach50Pass)}">${getStatusText(ach50Pass)}</span>`;
                     userSEER2Display.textContent = `${seer2.toFixed(1)}`;
                     reqSEER2Display.innerHTML = `Min: ${req.minSEER2.toFixed(1)} <span class="${getStatusClass(seer2Pass)}">${getStatusText(seer2Pass)}</span>`;
-                    userHSPF2Display.textContent = hspf2Applicable ? `${hspf2.toFixed(1)}` : 'N/A';
-                    reqHSPF2Display.innerHTML = hspf2Applicable ? `Min: ${req.minHSPF2.toFixed(1)} <span class="${getStatusClass(hspf2Pass)}">${getStatusText(hspf2Pass)}</span>` : '(Not Applicable)';
+                    userHSPF2Display.textContent = hspf2Applicable ? `HSPF2 ${hspf2.toFixed(1)}` : { resistance: 'Electric resistance', furnace: 'Furnace', other: 'Other or none' }[heatingType];
+                    const heatingReq = hspf2Applicable ? `Min: ${req.minHSPF2.toFixed(1)}`
+                        : heatingType !== 'resistance' ? 'Efficiency not checked'
+                        : climateZone === '2A' ? 'Not allowed in Zone 2A' : 'No limit in Zone 1A';
+                    reqHSPF2Display.innerHTML = `${heatingReq} <span class="${getStatusClass(heatingPass)}">${getStatusText(heatingPass)}</span>`;
+
+                    // Geometry is shown for information; the prescriptive form sets no glazing-area limit
+                    const minWallArea = 4 * Math.sqrt(floorArea) * wallHeight; // Square plan: the least wall a detached rectangle can have
+                    geometryNoteDisplay.textContent = `For information: windows are ${(windowArea / floorArea * 100).toFixed(1)}% of floor area and ${(windowArea / wallArea * 100).toFixed(1)}% of gross wall area. The prescriptive form does not limit window area, but more glass raises cooling loads.`
+                        + (wallArea < minWallArea ? ` Check the wall area: a detached one-story rectangle with this floor area and wall height has at least ${Math.ceil(minWallArea)} sq ft of exterior wall.` : '');
 
                     // Update Score and Gauge
                     oasisScoreDisplay.textContent = oasisScore;
                     const gaugePercent = (oasisScore / maxScore) * 100;
                     oasisScoreGaugeBar.style.width = `${gaugePercent}%`;
-                    if (oasisScore < maxScore * 0.55) { // Adjusted thresholds slightly
-                        oasisScoreGaugeBar.style.backgroundColor = 'var(--gauge-red)';
-                    } else if (oasisScore < maxScore * 0.80) {
-                        oasisScoreGaugeBar.style.backgroundColor = 'var(--gauge-yellow)';
-                    } else {
-                        oasisScoreGaugeBar.style.backgroundColor = 'var(--gauge-green)';
-                    }
+                    // Color follows the prescriptive result, so a high score cannot turn a failing design green
+                    oasisScoreGaugeBar.style.backgroundColor = overall === false ? 'var(--gauge-red)' : overall === null ? 'var(--gauge-yellow)' : 'var(--gauge-green)';
+                    scoreNoteDisplay.textContent = overall === false ? 'Planning score only. This design FAILS one or more items above.'
+                        : overall === null ? 'Planning score only. One or more items above are NOT VERIFIED.'
+                        : 'Planning score only. It is not a code result.';
 
                     resultsContainer.style.display = 'block'; // Show results
 
